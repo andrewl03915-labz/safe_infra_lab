@@ -1,0 +1,47 @@
+---
+- name: Harden server configuration
+  hosts: all
+  become: yes  # Запрашиваем права sudo
+
+  tasks:
+    - name: Update apt package cache (for Debian/Ubuntu)
+      apt:
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+
+    - name: Ensure sudo is installed
+      package:
+        name: sudo
+        state: present
+
+    - name: Create a new user 'sre-engineer'
+      user:
+        name: sre-engineer
+        groups: sudo
+        append: yes
+        password: "{{ 'MySecurePassword123!' | password_hash('sha512') }}"
+
+    - name: Disable root SSH login
+      lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^#?PermitRootLogin'
+        line: 'PermitRootLogin no'
+        state: present
+      notify: restart ssh
+
+    - name: Enable UFW firewall
+      ufw:
+        state: enabled
+        policy: deny
+        direction: incoming
+
+    - name: Allow SSH traffic
+      ufw:
+        rule: allow
+        name: OpenSSH
+
+  handlers:
+    - name: restart ssh
+      service:
+        name: ssh
+        state: restarted

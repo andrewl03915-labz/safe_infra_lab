@@ -1,0 +1,12 @@
+---
+- name: Simple test without facts
+  hosts: all
+  gather_facts: no
+  become: yes
+  
+  tasks:
+    - name: Create test file
+      copy:
+        content: "Ansible is working!"
+        dest: /tmp/ansible_test.txt
+      become: yes
